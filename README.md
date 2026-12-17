@@ -91,50 +91,54 @@ https://github.com/bitcraft/pyscroll/wiki
 Example Use with pytmx
 ======================
 
-pyscroll and pytmx can load your maps from Tiled and use your pygame sprites.
-The following is a very basic way to load a map onto the screen.
+This example draws one frame using the files in `apps/demo`. Run it from the
+repository root with pygame, pytmx and pyscroll installed.
+
+To leave room for a score panel on the left, give `PyscrollGroup.draw()` a
+[subsurface](https://www.pygame.org/docs/ref/surface.html#pygame.Surface.subsurface)
+of the display. It shares the screen's pixels, so the map and sprites appear
+at the chosen offset without a second blit.
 
 ```python
-from pytmx.util_pygame import load_pygame
 import pygame
+from pytmx.util_pygame import load_pygame
+
 import pyscroll
 
 
 class Sprite(pygame.sprite.Sprite):
-    """
-    Simple Sprite class for on-screen things
-    
-    """
     def __init__(self, surface) -> None:
+        super().__init__()
         self.image = surface
         self.rect = surface.get_rect()
 
 
-# Load TMX data
-tmx_data = load_pygame("desert.tmx")
+pygame.init()
+screen = pygame.display.set_mode((560, 400))
+viewport = screen.subsurface((160, 0, 400, 400))
 
-# Make the scrolling layer
+tmx_data = load_pygame("apps/demo/desert.tmx")
 map_layer = pyscroll.BufferedRenderer(
     data=pyscroll.TiledMapData(tmx_data),
-    size=(400,400),
+    size=viewport.get_size(),
 )
-
-# make the pygame SpriteGroup with a scrolling map
 group = pyscroll.PyscrollGroup(map_layer=map_layer)
 
-# Add sprite(s) to the group
-surface = pygame.image.load("my_surface.png").convert_alpha()
+surface = pygame.image.load("apps/demo/hero.png").convert_alpha()
 sprite = Sprite(surface)
+sprite.rect.center = map_layer.map_rect.center
 group.add(sprite)
 
-# Center the camera on the sprite
+# In the game loop, keep the sprite's position in map coordinates.
 group.center(sprite.rect.center)
-
-# Draw map and sprites using the group
-# Notice I did not `screen.fill` here!  Clearing the screen is not
-# needed since the map will clear it when drawn
-group.draw(screen)
+group.draw(viewport)
+pygame.display.flip()
 ```
+
+The map redraws the viewport, so you can leave the leftmost 160 pixels
+untouched between score updates. For a full-window map, use `viewport = screen`
+instead. After a window resize, recreate the subsurface and call
+`map_layer.set_size(viewport.get_size())` if its size changed.
 
 
 Adapting Existing Games / Map Data
